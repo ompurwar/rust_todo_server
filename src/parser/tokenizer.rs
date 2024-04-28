@@ -24,9 +24,13 @@ pub enum TokenTypes {
     COMMENT,
     MULTILINECOMMENT,
     NEWLINE,
+    SEMICOLON,
+    IDENTIFIER,
+    ASSIGNMENT,
+    PREINCREMENT,
 }
 
-const SPEC: [(&str, TokenTypes); 12] = [
+const SPEC: [(&str, TokenTypes); 17] = [
     (r"^ ", TokenTypes::WHITESPACE),
     (r"^//.*", TokenTypes::COMMENT),
     (r"^/\*[\s\S]*?\*/", TokenTypes::MULTILINECOMMENT),
@@ -34,17 +38,28 @@ const SPEC: [(&str, TokenTypes); 12] = [
     (r"^(\d+)", TokenTypes::NUMBER),
     (r"^'([^'\\]*(?:\\.[^'\\]*)*)'", TokenTypes::STRING),
     (r#"^"[^"]*""#, TokenTypes::STRING),
+    (r"^\+\+", TokenTypes::PREINCREMENT),
+    (r"^--", TokenTypes::PREINCREMENT),
     (r"^\+", TokenTypes::PLUS),
     (r"^-", TokenTypes::MINUS),
     (r"^=", TokenTypes::EQUALS),
     (r"^\*", TokenTypes::MULTIPLY),
     (r"^\/", TokenTypes::DIVIDE),
+    (r"^;", TokenTypes::SEMICOLON),
+    (r"^[a-zA-Z_][a-zA-Z0-9_]*", TokenTypes::IDENTIFIER),
+    (r"^:=", TokenTypes::ASSIGNMENT),
 ];
 const SKIPPABLES: [TokenTypes; 4] = [
     TokenTypes::MULTILINECOMMENT,
     TokenTypes::WHITESPACE,
     TokenTypes::COMMENT,
     TokenTypes::NEWLINE,
+];
+pub const UNARYOPERATORS: [TokenTypes; 4] = [
+    TokenTypes::PLUS,
+    TokenTypes::MINUS,
+    TokenTypes::DIVIDE,
+    TokenTypes::MULTIPLY,
 ];
 #[derive(PartialEq, Debug, Clone, Serialize)]
 pub struct Token {
@@ -81,17 +96,17 @@ impl<'a> Tokenizer<'a> {
         }
 
         for (re_str, token_type) in SPEC.iter() {
-            debug!(
-                "Trying to match regex: {} for {:?} type",
-                re_str, token_type
-            );
+            // debug!(
+            //     "Trying to match regex: {} for {:?} type",
+            //     re_str, token_type
+            // );
             let re = Regex::new(re_str).unwrap();
             let text_slice = &self.string[self.cursor..];
-            debug!("=====================================================");
-            debug!("Text slice:[{}]", text_slice);
             if let Some(mat) = re.find(text_slice) {
+                debug!("=====================================================");
+                debug!("Text slice:[{}]", text_slice);
                 debug!(
-                    "Matched token: {:?} and type is : {:?}",
+                    "|||Matched token|||: {:?} and type is : {:?}",
                     mat.as_str(),
                     token_type
                 );
@@ -99,7 +114,7 @@ impl<'a> Tokenizer<'a> {
                 let end = self.cursor + mat.end();
                 if SKIPPABLES.contains(token_type) {
                     self.cursor = end;
-                    debug!("Skipping: {:?}", token_type);
+                    // debug!("Skipping: {:?}", token_type);
                     return self.get_next_token();
                 }
 
